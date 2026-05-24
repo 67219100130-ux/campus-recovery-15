@@ -1,0 +1,117 @@
+{
+  "theme": "light",
+  "archetype": "6 (Vibrant Play)",
+  "typography": {
+    "fonts": {
+      "heading": "Fredoka",
+      "body": "Nunito",
+      "accent": "Caveat Brush"
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl font-bold tracking-tight text-slate-800",
+      "h2": "text-2xl sm:text-3xl font-semibold tracking-tight text-slate-800",
+      "h3": "text-xl sm:text-2xl font-medium text-slate-700",
+      "body": "text-base text-slate-600 leading-relaxed",
+      "small": "text-sm text-slate-500",
+      "overline": "text-xs font-bold uppercase tracking-[0.2em] text-sky-500"
+    }
+  },
+  "colors": {
+    "primary": {
+      "DEFAULT": "#0EA5E9",
+      "hover": "#0284C7",
+      "foreground": "#FFFFFF"
+    },
+    "secondary": {
+      "DEFAULT": "#FACC15",
+      "hover": "#EAB308",
+      "foreground": "#451A03"
+    },
+    "background": {
+      "app": "#F8FAFC",
+      "card": "#FFFFFF",
+      "overlay": "rgba(255, 255, 255, 0.8)"
+    },
+    "surface": {
+      "muted": "#F1F5F9",
+      "border": "#E2E8F0"
+    },
+    "status": {
+      "success": "#22C55E",
+      "warning": "#F59E0B",
+      "error": "#EF4444",
+      "info": "#3B82F6"
+    }
+  },
+  "layout_and_spacing": {
+    "spacing_scale": "Generous (p-6, p-8 for cards and containers)",
+    "border_radius": "rounded-3xl for main containers, rounded-2xl for inner elements",
+    "shadows": "shadow-sm to shadow-md with colored tints (e.g. shadow-sky-100/50)",
+    "grid_strategy": "Cards layout: grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 for items feed"
+  },
+  "components": {
+    "buttons": "Soft, pill-shaped (rounded-full), clear hover scale transform (-translate-y-1) and shadow-lg",
+    "cards": "White background, rounded-3xl, 1px subtle border, soft colored shadow on hover. MUST HAVE ample padding (p-6).",
+    "inputs": "Shadcn standard but customized with rounded-xl, focus:ring-sky-400 focus:border-sky-400 bg-slate-50",
+    "navigation": "Sticky top glassmorphism (backdrop-blur-xl bg-white/80) with clear bottom border (border-slate-100)",
+    "badges": "Pill-shaped (rounded-full), soft pastel background with dark text (e.g., bg-sky-100 text-sky-700)"
+  },
+  "motion_and_interaction": {
+    "hover": "transition-all duration-200 ease-out, scale-105 for icons/small elements",
+    "page_transition": "Fade in and slide up slightly",
+    "list_items": "Staggered entrance animation for the items feed"
+  },
+  "media_and_images": {
+    "image_urls": [
+      {
+        "url": "https://images.unsplash.com/photo-1623631484725-fef26b75b402?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODB8MHwxfHNlYXJjaHwyfHxzdHVkZW50JTIwY2FtcHVzJTIwY29sb3JmdWx8ZW58MHx8fHwxNzc5NTk4ODA3fDA&ixlib=rb-4.1.0&q=85",
+        "category": "hero",
+        "description": "Student campus background for login or landing page hero"
+      },
+      {
+        "url": "https://images.pexels.com/photos/6140610/pexels-photo-6140610.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "category": "hero",
+        "description": "Students walking on campus, good for about or admin login background"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1551907075-c126d10ce529?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODh8MHwxfHNlYXJjaHwxfHxsb3N0JTIwa2V5cyUyMHdhbGxldCUyMG5vdGVib29rfGVufDB8fHx8MTc3OTU5ODgxNHww&ixlib=rb-4.1.0&q=85",
+        "category": "mock_item",
+        "description": "Lost keys on grass for feed mock data"
+      },
+      {
+        "url": "https://images.pexels.com/photos/5930/wood-top-keys-lock.jpg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "category": "mock_item",
+        "description": "Lost wallet and keys on table for feed mock data"
+      },
+      {
+        "url": "https://images.pexels.com/photos/9243179/pexels-photo-9243179.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "category": "mock_item",
+        "description": "Keys and keychain for feed mock data"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1542909168-82c3e7fdca5c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwzfHxzdHVkZW50JTIwcHJvZmlsZSUyMHBpY3R1cmUlMjBwb3J0cmFpdHxlbnwwfHx8fDE3Nzk1OTg4MTR8MA&ixlib=rb-4.1.0&q=85",
+        "category": "avatar",
+        "description": "Finder/Student profile picture"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1695927621677-ec96e048dce2?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwyfHxzdHVkZW50JTIwcHJvZmlsZSUyMHBpY3R1cmUlMjBwb3J0cmFpdHxlbnwwfHx8fDE3Nzk1OTg4MTR8MA&ixlib=rb-4.1.0&q=85",
+        "category": "avatar",
+        "description": "Finder/Student profile picture"
+      }
+    ]
+  },
+  "specific_page_guidelines": {
+    "student_login": "Split screen layout for desktop. Left: Hero image (students on campus) with brand logo overlay. Right: Login form centered. Inputs for Email and 13-digit ID. Add a small text link at the bottom 'Admin Login'.",
+    "admin_login": "Centered card layout in a minimalist view. Solid off-white background. Inputs for Admin Email and Password.",
+    "lost_found_dashboard": "Top navigation with App Name, Notification bell icon, and User Profile. Main action area has a large, prominent 'Add Found Item' CTA button. Below is a responsive bento/grid layout of lost item cards. Each card must feature the item image, title, date found, and a distinct visual badge for its category.",
+    "item_details": "Image takes the top portion (max-h-[50vh] object-cover rounded-3xl with shadow). Content below includes title, description, and metadata. Prominent 'Finder Info' section visually distinct (e.g. slight background tint) showing finder's avatar, name, and a 'Contact' button.",
+    "admin_approval": "A clean list or table layout focusing on data density. Shows pending items reported by students. Includes small thumbnails of the items. Actions per row: 'Approve' (green button/icon) and 'Reject' (red button/icon). Use 'Control Room' grid styling for efficiency."
+  },
+  "instructions_to_main_agent": [
+    "Use standard HTML+Tailwind for the landing/login layouts to allow for creative overlaps and fluid grids. Use customized Shadcn for forms, tables, and dialogues.",
+    "All interactive elements MUST have data-testid attributes (e.g. data-testid='student-login-submit').",
+    "Main agent relies ENTIRELY on provided media URLs. DO NOT use placeholder text or dummy image URLs.",
+    "Implement Fredoka for headings and Nunito for body text via Google Fonts.",
+    "Ensure the UI reflects a friendly, vibrant play archetype (safe, round edges, high contrast pastel/bright colors)."
+  ]
+}
