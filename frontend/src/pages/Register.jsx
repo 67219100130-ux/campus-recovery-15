@@ -25,10 +25,22 @@ const Register = () => {
   };
 
   const handleNationalIdChange = (e) => {
-    // Allow only digits
+    // Allow only digits, strip dashes/spaces, max 13 digits
     const value = e.target.value.replace(/\D/g, '').slice(0, 13);
     setFormData({ ...formData, nationalId: value });
     setErrorMsg('');
+  };
+
+  // Format display as X-XXXX-XXXXX-XX-X for readability
+  const formatNationalId = (id) => {
+    if (!id) return '';
+    const d = id;
+    let result = d.substring(0, 1);
+    if (d.length > 1) result += '-' + d.substring(1, 5);
+    if (d.length > 5) result += '-' + d.substring(5, 10);
+    if (d.length > 10) result += '-' + d.substring(10, 12);
+    if (d.length > 12) result += '-' + d.substring(12, 13);
+    return result;
   };
 
   const validateForm = () => {
@@ -136,18 +148,18 @@ const Register = () => {
                 name="nationalId"
                 type="text"
                 inputMode="numeric"
-                pattern="[0-9]*"
-                value={formData.nationalId}
+                value={formatNationalId(formData.nationalId)}
                 onChange={handleNationalIdChange}
-                placeholder="1234567890123"
+                placeholder="1-2345-67890-12-3"
                 required
-                maxLength={13}
-                className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400 font-mono tracking-wider"
+                maxLength={17}
+                className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400 font-mono tracking-wider text-base"
                 data-testid="register-national-id"
+                autoComplete="off"
               />
               <p className="text-xs text-slate-500 mt-1">
                 เลขนี้จะถูกใช้เป็น<span className="text-sky-600 font-semibold">รหัสผ่าน</span>ของคุณในการเข้าสู่ระบบ
-                <span className="block mt-1">กรอกแล้ว: <span className="font-bold text-slate-700">{formData.nationalId.length}/13</span> หลัก</span>
+                <span className="block mt-1">กรอกแล้ว: <span className={`font-bold ${formData.nationalId.length === 13 ? 'text-green-600' : 'text-slate-700'}`}>{formData.nationalId.length}/13</span> หลัก {formData.nationalId.length === 13 && '✓'}</span>
               </p>
             </div>
 

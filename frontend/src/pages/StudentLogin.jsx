@@ -5,11 +5,12 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 const StudentLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const { login } = useAuth();
@@ -19,6 +20,16 @@ const StudentLogin = () => {
     const value = e.target.value.replace(/\D/g, '').slice(0, 13);
     setPassword(value);
     setErrorMsg('');
+  };
+
+  const formatNationalId = (id) => {
+    if (!id) return '';
+    let result = id.substring(0, 1);
+    if (id.length > 1) result += '-' + id.substring(1, 5);
+    if (id.length > 5) result += '-' + id.substring(5, 10);
+    if (id.length > 10) result += '-' + id.substring(10, 12);
+    if (id.length > 12) result += '-' + id.substring(12, 13);
+    return result;
   };
 
   const handleSubmit = async (e) => {
@@ -107,18 +118,35 @@ const StudentLogin = () => {
 
               <div>
                 <Label htmlFor="password" className="text-slate-700">เลขประจำตัวประชาชน (13 หลัก)</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  inputMode="numeric"
-                  value={password}
-                  onChange={handlePasswordChange}
-                  placeholder="1234567890123"
-                  required
-                  maxLength={13}
-                  className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
-                  data-testid="student-login-password"
-                />
+                <div className="relative mt-2">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    inputMode="numeric"
+                    value={showPassword ? formatNationalId(password) : password}
+                    onChange={handlePasswordChange}
+                    placeholder="1-2345-67890-12-3"
+                    required
+                    maxLength={17}
+                    autoComplete="off"
+                    className="rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400 font-mono tracking-wider pr-12"
+                    data-testid="student-login-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
+                    aria-label={showPassword ? 'ซ่อน' : 'แสดง'}
+                    data-testid="toggle-password-btn"
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
+                {password.length > 0 && (
+                  <p className="text-xs text-slate-500 mt-1">
+                    กรอกแล้ว: <span className={`font-bold ${password.length === 13 ? 'text-green-600' : 'text-slate-700'}`}>{password.length}/13</span> หลัก {password.length === 13 && '✓'}
+                  </p>
+                )}
               </div>
 
               <Button

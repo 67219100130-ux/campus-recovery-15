@@ -143,9 +143,11 @@ class RegisterRequest(BaseModel):
     
     @field_validator('national_id')
     def validate_national_id(cls, v):
-        if len(v) != 13 or not v.isdigit():
+        # Strip spaces and dashes (Thai citizens often format as X-XXXX-XXXXX-XX-X)
+        cleaned = v.replace('-', '').replace(' ', '').strip()
+        if len(cleaned) != 13 or not cleaned.isdigit():
             raise ValueError('เลขประจำตัวประชาชนต้องเป็นตัวเลข 13 หลัก')
-        return v
+        return cleaned
 
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -273,6 +275,9 @@ async def register(req: RegisterRequest, response: Response):
 @app.post("/api/auth/login")
 async def login(req: LoginRequest, response: Response, request: Request):
     email = req.email.lower()
+    # Strip dashes/spaces from password (Thai national IDs often have dashes)
+    password = req.password.replace('-', '').replace(' ', '').strip()
+    
     user = await db.users.find_one({"email": email})
     if not user:
         raise HTTPException(status_code=401, detail="อีเมลหรือเลขประจำตัวประชาชนไม่ถูกต้อง")
@@ -280,7 +285,7 @@ async def login(req: LoginRequest, response: Response, request: Request):
     if user.get("role") == "admin":
         raise HTTPException(status_code=401, detail="กรุณาเข้าสู่ระบบผ่านหน้าผู้ดูแลระบบ")
     
-    if not verify_password(req.password, user["password_hash"]):
+    if not verify_password(password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="อีเมลหรือเลขประจำตัวประชาชนไม่ถูกต้อง")
     
     user_id = str(user["_id"])
