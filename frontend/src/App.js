@@ -46,9 +46,9 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/login" element={user && user !== false ? <Navigate to="/" replace /> : <StudentLogin />} />
-      <Route path="/admin/login" element={user && user !== false ? <Navigate to="/" replace /> : <AdminLogin />} />
-      <Route path="/register" element={user && user !== false ? <Navigate to="/" replace /> : <Register />} />
+      <Route path="/login" element={user && user !== false ? <Navigate to={user.role === 'admin' ? '/admin/approval' : '/'} replace /> : <StudentLogin />} />
+      <Route path="/admin/login" element={user && user !== false ? <Navigate to={user.role === 'admin' ? '/admin/approval' : '/'} replace /> : <AdminLogin />} />
+      <Route path="/register" element={user && user !== false ? <Navigate to={user.role === 'admin' ? '/admin/approval' : '/'} replace /> : <Register />} />
       <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/items/:id" element={<ProtectedRoute><ItemDetails /></ProtectedRoute>} />
       <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />

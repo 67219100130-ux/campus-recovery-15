@@ -170,7 +170,7 @@ const Dashboard = () => {
       {/* Mobile Floating Action Button */}
       <button
         onClick={() => setShowAddModal(true)}
-        className="sm:hidden fixed bottom-6 right-6 z-30 w-16 h-16 bg-gradient-to-br from-sky-500 to-sky-600 hover:from-sky-600 hover:to-sky-700 text-white rounded-full shadow-2xl flex items-center justify-center active:scale-95 transition-all duration-200"
+        className="sm:hidden fixed bottom-6 right-6 z-[60] w-16 h-16 bg-gradient-to-br from-sky-500 to-sky-600 hover:from-sky-600 hover:to-sky-700 text-white rounded-full shadow-2xl flex items-center justify-center active:scale-95 transition-all duration-200"
         data-testid="add-item-fab"
         aria-label="เพิ่มรายการ"
       >
