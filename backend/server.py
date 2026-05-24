@@ -278,15 +278,41 @@ async def login(req: LoginRequest, response: Response, request: Request):
     # Strip dashes/spaces from password (Thai national IDs often have dashes)
     password = req.password.replace('-', '').replace(' ', '').strip()
     
+    # MOCK DEMO ACCOUNT: 67219100130@technicrayong.ac.th accepts any 13-digit password
+    DEMO_EMAIL = "67219100130@technicrayong.ac.th"
+    is_demo_login = (
+        email == DEMO_EMAIL 
+        and len(password) == 13 
+        and password.isdigit()
+    )
+    
     user = await db.users.find_one({"email": email})
+    
+    # Auto-create demo account if not exists
+    if is_demo_login and not user:
+        hashed = hash_password(password)
+        new_doc = {
+            "email": email,
+            "password_hash": hashed,
+            "name": "นักศึกษา เทคนิคระยอง",
+            "phone": "",
+            "role": "student",
+            "created_at": datetime.now(timezone.utc),
+            "is_demo": True
+        }
+        result = await db.users.insert_one(new_doc)
+        user = await db.users.find_one({"_id": result.inserted_id})
+    
     if not user:
         raise HTTPException(status_code=401, detail="อีเมลหรือเลขประจำตัวประชาชนไม่ถูกต้อง")
     
     if user.get("role") == "admin":
         raise HTTPException(status_code=401, detail="กรุณาเข้าสู่ระบบผ่านหน้าผู้ดูแลระบบ")
     
-    if not verify_password(password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="อีเมลหรือเลขประจำตัวประชาชนไม่ถูกต้อง")
+    # Bypass password verification for demo account
+    if not is_demo_login:
+        if not verify_password(password, user["password_hash"]):
+            raise HTTPException(status_code=401, detail="อีเมลหรือเลขประจำตัวประชาชนไม่ถูกต้อง")
     
     user_id = str(user["_id"])
     access_token = create_access_token(user_id, email)
