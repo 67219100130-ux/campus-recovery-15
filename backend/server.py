@@ -144,7 +144,7 @@ class RegisterRequest(BaseModel):
     @field_validator('national_id')
     def validate_national_id(cls, v):
         if len(v) != 13 or not v.isdigit():
-            raise ValueError('National ID must be exactly 13 digits')
+            raise ValueError('เลขประจำตัวประชาชนต้องเป็นตัวเลข 13 หลัก')
         return v
 
 class LoginRequest(BaseModel):
@@ -236,7 +236,7 @@ async def register(req: RegisterRequest, response: Response):
     email = req.email.lower()
     existing = await db.users.find_one({"email": email})
     if existing:
-        raise HTTPException(status_code=400, detail="Email already registered")
+        raise HTTPException(status_code=400, detail="อีเมลนี้ถูกใช้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ")
     
     hashed = hash_password(req.national_id)
     user_doc = {
@@ -275,13 +275,13 @@ async def login(req: LoginRequest, response: Response, request: Request):
     email = req.email.lower()
     user = await db.users.find_one({"email": email})
     if not user:
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+        raise HTTPException(status_code=401, detail="อีเมลหรือเลขประจำตัวประชาชนไม่ถูกต้อง")
     
     if user.get("role") == "admin":
-        raise HTTPException(status_code=401, detail="Please use admin login")
+        raise HTTPException(status_code=401, detail="กรุณาเข้าสู่ระบบผ่านหน้าผู้ดูแลระบบ")
     
     if not verify_password(req.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+        raise HTTPException(status_code=401, detail="อีเมลหรือเลขประจำตัวประชาชนไม่ถูกต้อง")
     
     user_id = str(user["_id"])
     access_token = create_access_token(user_id, email)
@@ -309,10 +309,10 @@ async def admin_login(req: AdminLoginRequest, response: Response):
     email = req.email.lower()
     user = await db.users.find_one({"email": email})
     if not user or user.get("role") != "admin":
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+        raise HTTPException(status_code=401, detail="ข้อมูลผู้ดูแลระบบไม่ถูกต้อง")
     
     if not verify_password(req.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
+        raise HTTPException(status_code=401, detail="ข้อมูลผู้ดูแลระบบไม่ถูกต้อง")
     
     user_id = str(user["_id"])
     access_token = create_access_token(user_id, email)

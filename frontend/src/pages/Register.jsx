@@ -5,6 +5,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
+import { AlertCircle } from 'lucide-react';
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -14,26 +15,63 @@ const Register = () => {
     phone: ''
   });
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const { register } = useAuth();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+    setErrorMsg('');
+  };
+
+  const handleNationalIdChange = (e) => {
+    // Allow only digits
+    const value = e.target.value.replace(/\D/g, '').slice(0, 13);
+    setFormData({ ...formData, nationalId: value });
+    setErrorMsg('');
+  };
+
+  const validateForm = () => {
+    if (!formData.name.trim()) {
+      return 'กรุณากรอกชื่อ-นามสกุล';
+    }
+    if (!formData.email.trim()) {
+      return 'กรุณากรอกอีเมล';
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      return 'รูปแบบอีเมลไม่ถูกต้อง';
+    }
+    if (formData.nationalId.length !== 13) {
+      return 'เลขประจำตัวประชาชนต้องเป็นตัวเลข 13 หลัก';
+    }
+    if (!/^\d{13}$/.test(formData.nationalId)) {
+      return 'เลขประจำตัวประชาชนต้องเป็นตัวเลขเท่านั้น';
+    }
+    return null;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (formData.nationalId.length !== 13) {
-      toast.error('เลขประจำตัวประชาชนต้องมี 13 หลัก');
+    
+    const validationError = validateForm();
+    if (validationError) {
+      setErrorMsg(validationError);
+      toast.error(validationError);
       return;
     }
+
     setLoading(true);
+    setErrorMsg('');
+    
     const result = await register(formData.email, formData.nationalId, formData.name, formData.phone);
     setLoading(false);
+    
     if (result.success) {
-      toast.success('ลงทะเบียนสำเร็จ!');
+      toast.success('ลงทะเบียนสำเร็จ! ยินดีต้อนรับสู่ระบบ');
       navigate('/');
     } else {
+      setErrorMsg(result.error);
       toast.error(result.error);
     }
   };
@@ -41,16 +79,24 @@ const Register = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-3xl shadow-xl p-8">
+        <div className="bg-white rounded-3xl shadow-xl p-6 sm:p-8">
           <h1 
-            className="text-4xl font-bold text-slate-800 mb-2" 
+            className="text-3xl sm:text-4xl font-bold text-slate-800 mb-2" 
             style={{ fontFamily: 'Fredoka, sans-serif' }}
           >
             ลงทะเบียน
           </h1>
-          <p className="text-slate-600 mb-8" style={{ fontFamily: 'Nunito, sans-serif' }}>
+          <p className="text-slate-600 mb-6" style={{ fontFamily: 'Nunito, sans-serif' }}>
             สร้างบัญชีใหม่
           </p>
+
+          {/* Error Banner */}
+          {errorMsg && (
+            <div className="mb-5 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3" data-testid="register-error">
+              <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+              <p className="text-sm text-red-700">{errorMsg}</p>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -62,6 +108,7 @@ const Register = () => {
                 value={formData.name}
                 onChange={handleChange}
                 required
+                placeholder="เช่น สมชาย ใจดี"
                 className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
                 data-testid="register-name"
               />
@@ -75,7 +122,7 @@ const Register = () => {
                 type="email"
                 value={formData.email}
                 onChange={handleChange}
-                placeholder="student@college.ac.th"
+                placeholder="เช่น 67219100130@technicrayong.ac.th"
                 required
                 className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
                 data-testid="register-email"
@@ -88,15 +135,20 @@ const Register = () => {
                 id="nationalId"
                 name="nationalId"
                 type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 value={formData.nationalId}
-                onChange={handleChange}
+                onChange={handleNationalIdChange}
                 placeholder="1234567890123"
                 required
                 maxLength={13}
-                className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+                className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400 font-mono tracking-wider"
                 data-testid="register-national-id"
               />
-              <p className="text-xs text-slate-500 mt-1">เลขนี้จะถูกใช้เป็นรหัสผ่านของคุณ</p>
+              <p className="text-xs text-slate-500 mt-1">
+                เลขนี้จะถูกใช้เป็น<span className="text-sky-600 font-semibold">รหัสผ่าน</span>ของคุณในการเข้าสู่ระบบ
+                <span className="block mt-1">กรอกแล้ว: <span className="font-bold text-slate-700">{formData.nationalId.length}/13</span> หลัก</span>
+              </p>
             </div>
 
             <div>
@@ -107,6 +159,7 @@ const Register = () => {
                 type="tel"
                 value={formData.phone}
                 onChange={handleChange}
+                placeholder="0812345678"
                 className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
                 data-testid="register-phone"
               />

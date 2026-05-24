@@ -5,16 +5,35 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
+import { AlertCircle } from 'lucide-react';
 
 const StudentLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
 
+  const handlePasswordChange = (e) => {
+    const value = e.target.value.replace(/\D/g, '').slice(0, 13);
+    setPassword(value);
+    setErrorMsg('');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
+    
+    if (!email.trim()) {
+      setErrorMsg('กรุณากรอกอีเมล');
+      return;
+    }
+    if (password.length !== 13) {
+      setErrorMsg('เลขประจำตัวประชาชนต้องเป็น 13 หลัก');
+      return;
+    }
+    
     setLoading(true);
     const result = await login(email, password);
     setLoading(false);
@@ -22,6 +41,7 @@ const StudentLogin = () => {
       toast.success('เข้าสู่ระบบสำเร็จ!');
       navigate('/');
     } else {
+      setErrorMsg(result.error);
       toast.error(result.error);
     }
   };
@@ -58,9 +78,17 @@ const StudentLogin = () => {
             >
               เข้าสู่ระบบ
             </h1>
-            <p className="text-slate-600 mb-8" style={{ fontFamily: 'Nunito, sans-serif' }}>
+            <p className="text-slate-600 mb-6" style={{ fontFamily: 'Nunito, sans-serif' }}>
               สำหรับนักศึกษา
             </p>
+
+            {/* Error Banner */}
+            {errorMsg && (
+              <div className="mb-5 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3" data-testid="login-error">
+                <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+                <p className="text-sm text-red-700">{errorMsg}</p>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
@@ -69,8 +97,8 @@ const StudentLogin = () => {
                   id="email"
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="student@college.ac.th"
+                  onChange={(e) => { setEmail(e.target.value); setErrorMsg(''); }}
+                  placeholder="67219100130@technicrayong.ac.th"
                   required
                   className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
                   data-testid="student-login-email"
@@ -82,8 +110,9 @@ const StudentLogin = () => {
                 <Input
                   id="password"
                   type="password"
+                  inputMode="numeric"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={handlePasswordChange}
                   placeholder="1234567890123"
                   required
                   maxLength={13}
