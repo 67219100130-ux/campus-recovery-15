@@ -13,7 +13,8 @@ const AddItemModal = ({ onClose, onSuccess }) => {
     description: '',
     category: '',
     location: '',
-    found_date: ''
+    found_date: '',
+    item_type: 'found'
   });
   const [image, setImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -89,6 +90,39 @@ const AddItemModal = ({ onClose, onSuccess }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 sm:p-8 space-y-5 sm:space-y-6">
+          {/* Item Type Selector */}
+          <div>
+            <Label className="text-slate-700">ประเภทการแจ้ง</Label>
+            <div className="mt-2 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setFormData({ ...formData, item_type: 'found' })}
+                className={`p-4 rounded-2xl border-2 transition-all ${
+                  formData.item_type === 'found'
+                    ? 'border-sky-500 bg-sky-50 text-sky-700'
+                    : 'border-slate-200 bg-slate-50 text-slate-600'
+                }`}
+                data-testid="type-found-btn"
+              >
+                <div className="font-bold">เจอของ</div>
+                <div className="text-xs mt-1">แจ้งว่าเจอของของคนอื่น</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormData({ ...formData, item_type: 'lost' })}
+                className={`p-4 rounded-2xl border-2 transition-all ${
+                  formData.item_type === 'lost'
+                    ? 'border-yellow-500 bg-yellow-50 text-yellow-700'
+                    : 'border-slate-200 bg-slate-50 text-slate-600'
+                }`}
+                data-testid="type-lost-btn"
+              >
+                <div className="font-bold">ของหาย</div>
+                <div className="text-xs mt-1">แจ้งว่าทำของของตัวเองหาย</div>
+              </button>
+            </div>
+          </div>
+
           {/* Image Upload */}
           <div>
             <Label htmlFor="image" className="text-slate-700">รูปภาพของ</Label>
