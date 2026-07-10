@@ -348,14 +348,6 @@ async def upload_image(request: Request, file: UploadFile = File(...)):
     path = f"{APP_NAME}/items/{user['_id']}/{uuid.uuid4()}.{ext}"
     data = await file.read()
     result = put_object(path, data, file.content_type or "application/octet-stream")
-    await db.insert_one("Files", {
-        "storage_path": result["path"],
-        "original_filename": file.filename,
-        "content_type": file.content_type,
-        "size": result["size"],
-        "user_id": user["_id"],
-        "is_deleted": False
-    })
     return {"path": result["path"], "url": f"/api/files/{result['path']}"}
 
 
@@ -559,17 +551,12 @@ async def get_unread_count(request: Request):
 # ========== File Serving ==========
 @app.get("/api/files/{path:path}")
 async def serve_file(path: str):
-    _check_db()
-    record = await db.find_one("Files", {"storage_path": path})
-    if not record or str(record.get("is_deleted")) == "True":
-        raise HTTPException(status_code=404, detail="File not found")
     try:
         data, content_type = get_object(path)
-        return FastAPIResponse(content=data,
-                               media_type=record.get("content_type", content_type))
+        return FastAPIResponse(content=data, media_type=content_type)
     except Exception as e:
         logger.error(f"Error serving file: {e}")
-        raise HTTPException(status_code=500, detail="Error retrieving file")
+        raise HTTPException(status_code=404, detail="File not found")
 
 
 @app.get("/api/health")
