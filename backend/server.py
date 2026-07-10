@@ -127,7 +127,7 @@ async def get_current_user(request: Request) -> dict:
         user = await db.find_one("Users", {"id": payload["sub"]})
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
-        user.pop("password_hash", None)
+        user.pop("password", None)
         user.pop("_row_index", None)
         user["_id"] = user["id"]
         return user
@@ -174,7 +174,6 @@ class CreateItemRequest(BaseModel):
     description: str
     category: str
     location: str
-    found_date: str
     image_path: str
     item_type: Optional[str] = "found"  # lost | found
 
@@ -188,30 +187,36 @@ class ApprovalRequest(BaseModel):
 @app.on_event("startup")
 async def startup():
     global db
-    if not GOOGLE_SHEET_ID or not os.path.exists(GOOGLE_SERVICE_ACCOUNT_FILE):
-        logger.warning(
-            "Google Sheets not configured! Set GOOGLE_SHEET_ID and "
-            "place service account JSON at GOOGLE_SERVICE_ACCOUNT_FILE. "
-            "Read /app/GOOGLE_SHEETS_SETUP.md for setup steps."
-        )
-        return
 
-    db = SheetsDB(GOOGLE_SERVICE_ACCOUNT_FILE, GOOGLE_SHEET_ID)
     try:
+        db = SheetsDB(
+            GOOGLE_SERVICE_ACCOUNT_FILE,
+            GOOGLE_SHEET_ID
+        )
+
         db.init_headers()
-        logger.info("Google Sheets DB connected and headers initialized")
+
+        logger.info(
+            "Google Sheets DB connected and headers initialized"
+        )
+
         await seed_admin()
+
     except Exception as e:
         logger.error(f"Sheets init failed: {e}")
         db = None
 
     try:
         init_storage()
-        logger.info("Object storage initialized")
+
+        logger.info(
+            "Object storage initialized"
+        )
+
     except Exception as e:
-        logger.error(f"Storage init failed: {e}")
-
-
+        logger.error(
+            f"Storage init failed: {e}"
+        )
 async def seed_admin():
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@college.ac.th").lower()
     admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
@@ -364,17 +369,33 @@ async def create_item(req: CreateItemRequest, request: Request):
         "description": req.description,
         "category": req.category,
         "location": req.location,
-        "found_date": req.found_date,
         "image_path": req.image_path,
-        "finder_id": user["_id"],
-        "finder_name": user["name"],
-        "finder_email": user["email"],
-        "finder_phone": user.get("phone", ""),
+        "user_id": user["_id"],
         "status": "pending"
     })
-    item = await db.find_one("Items", {"id": item_id})
-    item["_id"] = item["id"]
+    item = await _enrich_item(await db.find_one("Items", {"id": item_id}))
+    return item
+
+
+async def _enrich_item(item: Optional[dict]) -> Optional[dict]:
+    """JOIN user info into item as finder_name/email/phone."""
+    if not item:
+        return None
     item.pop("_row_index", None)
+    item["_id"] = item["id"]
+    user = await db.find_one("Users", {"id": item.get("user_id", "")})
+    if user:
+        item["finder_id"] = user["id"]
+        item["finder_name"] = user.get("name", "")
+        item["finder_email"] = user.get("email", "")
+        item["finder_phone"] = user.get("phone", "")
+    else:
+        item["finder_id"] = item.get("user_id", "")
+        item["finder_name"] = "ไม่ระบุ"
+        item["finder_email"] = ""
+        item["finder_phone"] = ""
+    # Use created_at as found_date for backward compat
+    item["found_date"] = item.get("created_at", "")[:10]
     return item
 
 
@@ -393,22 +414,26 @@ async def list_items(status: Optional[str] = None,
                  or q_lower in i.get("description", "").lower()
                  or q_lower in i.get("category", "").lower()
                  or q_lower in i.get("location", "").lower()]
+    enriched = []
     for item in items:
-        item["_id"] = item["id"]
-        item.pop("_row_index", None)
-    return items
+        e = await _enrich_item(item)
+        if e:
+            enriched.append(e)
+    return enriched
 
 
 @app.get("/api/items/user/my-items")
 async def get_my_items(request: Request):
     _check_db()
     user = await get_current_user(request)
-    items = await db.find("Items", {"finder_id": user["_id"]},
+    items = await db.find("Items", {"user_id": user["_id"]},
                           sort_by="created_at", descending=True)
+    enriched = []
     for item in items:
-        item["_id"] = item["id"]
-        item.pop("_row_index", None)
-    return items
+        e = await _enrich_item(item)
+        if e:
+            enriched.append(e)
+    return enriched
 
 
 @app.get("/api/items/{item_id}")
@@ -417,9 +442,7 @@ async def get_item(item_id: str):
     item = await db.find_one("Items", {"id": item_id})
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
-    item["_id"] = item["id"]
-    item.pop("_row_index", None)
-    return item
+    return await _enrich_item(item)
 
 
 # ========== Admin Routes ==========
@@ -429,28 +452,25 @@ async def get_pending_items(request: Request):
     await get_admin_user(request)
     items = await db.find("Items", {"status": "pending"},
                           sort_by="created_at", descending=True)
+    enriched = []
     for item in items:
-        item["_id"] = item["id"]
-        item.pop("_row_index", None)
-    return items
+        e = await _enrich_item(item)
+        if e:
+            enriched.append(e)
+    return enriched
 
 
 @app.post("/api/admin/items/{item_id}/approve")
 async def approve_item(item_id: str, req: ApprovalRequest, request: Request):
     _check_db()
-    admin = await get_admin_user(request)
+    await get_admin_user(request)
     item = await db.find_one("Items", {"id": item_id})
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
     if req.status not in ["approved", "rejected"]:
         raise HTTPException(status_code=400, detail="Invalid status")
 
-    await db.update_one("Items", {"id": item_id}, {
-        "status": req.status,
-        "reviewed_by": admin["_id"],
-        "reviewed_at": datetime.now(timezone.utc).isoformat(),
-        "rejection_reason": req.reason or "" if req.status == "rejected" else ""
-    })
+    await db.update_one("Items", {"id": item_id}, {"status": req.status})
 
     title = f"รายการของคุณถูก{'อนุมัติ' if req.status == 'approved' else 'ปฏิเสธ'}"
     msg = (f"รายการ '{item['title']}' ของคุณถูก"
@@ -459,11 +479,9 @@ async def approve_item(item_id: str, req: ApprovalRequest, request: Request):
         msg += f" เหตุผล: {req.reason}"
 
     await db.insert_one("Notifications", {
-        "user_id": item["finder_id"],
-        "type": "approval" if req.status == "approved" else "rejection",
+        "user_id": item.get("user_id", ""),
         "title": title,
         "message": msg,
-        "item_id": item_id,
         "is_read": False
     })
     return {"message": f"Item {req.status}"}
@@ -558,3 +576,11 @@ async def serve_file(path: str):
 async def health():
     return {"status": "ok",
             "database": "google_sheets" if db else "not_configured"}
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=8000
+    )

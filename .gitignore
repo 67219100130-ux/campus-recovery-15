@@ -31,6 +31,19 @@ dist/
 dist
 
 # Environment files (comprehensive coverage)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+*.env
+!.env.example
+
+# Google Service Account credentials
+google_service_account.json
+backend/google_service_account.json
+*service_account*.json
+*service-account*.json
 
 *token.json*
 *credentials.json*

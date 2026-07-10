@@ -1,6 +1,12 @@
 """
 Google Sheets Database Layer for Campus Recovery
 Provides MongoDB-like async interface backed by Google Sheets.
+
+Schema:
+    Users:         id, email, password_hash, name, phone, role, created_at
+    Items:         id, item_type, title, description, category, location,
+                   status, user_id, image_path, created_at
+    Notifications: id, user_id, title, message, is_read, created_at
 """
 import os
 import uuid
@@ -21,30 +27,22 @@ SCOPES = [
     "https://www.googleapis.com/auth/drive",
 ]
 
-# Sheet name -> columns (order matters)
 SHEET_SCHEMAS = {
     "Users": [
         "id", "email", "password_hash", "name", "phone", "role", "created_at"
     ],
     "Items": [
         "id", "item_type", "title", "description", "category", "location",
-        "found_date", "image_path", "finder_id", "finder_name", "finder_email",
-        "finder_phone", "status", "rejection_reason", "reviewed_by",
-        "reviewed_at", "created_at"
+        "status", "user_id", "image_path", "created_at"
     ],
     "Notifications": [
-        "id", "user_id", "type", "title", "message", "item_id", "is_read",
-        "created_at"
-    ],
-    "Files": [
-        "id", "storage_path", "original_filename", "content_type", "size",
-        "user_id", "is_deleted", "created_at"
+        "id", "user_id", "title", "message", "is_read", "created_at"
     ],
 }
 
 
 class SheetsDB:
-    """MongoDB-like interface backed by Google Sheets."""
+    """MongoDB-like async interface backed by Google Sheets."""
 
     def __init__(self, service_account_file: str, sheet_id: str):
         self.sheet_id = sheet_id
@@ -53,26 +51,25 @@ class SheetsDB:
         self._spreadsheet = None
         self._worksheets = {}
         self._write_lock = Lock()
-        # Cache rows for 3 seconds to avoid hitting rate limits
-        self._cache = TTLCache(maxsize=10, ttl=3)
+        self._cache = TTLCache(maxsize=20, ttl=3)
         self._cache_lock = Lock()
 
     def _connect(self):
-        """Lazy connection."""
-        if self._client is None:
-            creds = Credentials.from_service_account_file(
-                self.service_account_file, scopes=SCOPES
-            )
-            self._client = gspread.authorize(creds)
-            self._spreadsheet = self._client.open_by_key(self.sheet_id)
-            for name in SHEET_SCHEMAS:
-                try:
-                    ws = self._spreadsheet.worksheet(name)
-                except gspread.WorksheetNotFound:
-                    ws = self._spreadsheet.add_worksheet(
-                        title=name, rows=1000, cols=20
-                    )
-                self._worksheets[name] = ws
+        if self._client is not None:
+            return
+        creds = Credentials.from_service_account_file(
+            self.service_account_file, scopes=SCOPES
+        )
+        self._client = gspread.authorize(creds)
+        self._spreadsheet = self._client.open_by_key(self.sheet_id)
+        for name in SHEET_SCHEMAS:
+            try:
+                ws = self._spreadsheet.worksheet(name)
+            except gspread.WorksheetNotFound:
+                ws = self._spreadsheet.add_worksheet(
+                    title=name, rows=1000, cols=15
+                )
+            self._worksheets[name] = ws
 
     def init_headers(self):
         """Ensure each sheet has correct header row."""
@@ -95,10 +92,9 @@ class SheetsDB:
         d = {}
         for i, c in enumerate(cols):
             val = row[i] if i < len(row) else ""
-            # Convert boolean strings
-            if val == "TRUE" or val is True:
+            if val == "TRUE":
                 val = True
-            elif val == "FALSE" or val is False:
+            elif val == "FALSE":
                 val = False
             d[c] = val
         return d
@@ -112,13 +108,12 @@ class SheetsDB:
         ws = self._ws(sheet_name)
         cols = SHEET_SCHEMAS[sheet_name]
         all_values = ws.get_all_values()
-        # Skip header row
         rows = []
         for i, row in enumerate(all_values[1:], start=2):
-            if not any(row):  # skip empty
+            if not any(row):
                 continue
             doc = self._row_to_dict(row, cols)
-            doc["_row_index"] = i  # 1-indexed including header
+            doc["_row_index"] = i
             rows.append(doc)
         with self._cache_lock:
             self._cache[cache_key] = rows
@@ -145,18 +140,19 @@ class SheetsDB:
 
     # ========== Public Async API (MongoDB-like) ==========
 
-    async def find_one(self, sheet_name: str, query: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        """Find single doc by query (exact match)."""
+    async def find_one(self, sheet_name: str,
+                       query: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         rows = await asyncio.to_thread(self._get_all_rows, sheet_name)
         for row in rows:
             if all(str(row.get(k, "")) == str(v) for k, v in query.items()):
                 return row
         return None
 
-    async def find(self, sheet_name: str, query: Optional[Dict[str, Any]] = None,
-                   sort_by: Optional[str] = None, descending: bool = True,
+    async def find(self, sheet_name: str,
+                   query: Optional[Dict[str, Any]] = None,
+                   sort_by: Optional[str] = None,
+                   descending: bool = True,
                    limit: int = 0) -> List[Dict[str, Any]]:
-        """Find docs by query. Empty query returns all."""
         rows = await asyncio.to_thread(self._get_all_rows, sheet_name)
         if query:
             rows = [r for r in rows
@@ -168,13 +164,11 @@ class SheetsDB:
         return rows
 
     async def insert_one(self, sheet_name: str, doc: Dict[str, Any]) -> str:
-        """Insert one doc, returns its id."""
         cols = SHEET_SCHEMAS[sheet_name]
-        if "id" not in doc or not doc["id"]:
+        if not doc.get("id"):
             doc["id"] = str(uuid.uuid4())
-        if "created_at" not in doc:
+        if not doc.get("created_at"):
             doc["created_at"] = datetime.now(timezone.utc).isoformat()
-
         row = self._dict_to_row(doc, cols)
 
         def _do_insert():
@@ -186,19 +180,16 @@ class SheetsDB:
         await asyncio.to_thread(_do_insert)
         return doc["id"]
 
-    async def update_one(self, sheet_name: str, query: Dict[str, Any],
+    async def update_one(self, sheet_name: str,
+                         query: Dict[str, Any],
                          updates: Dict[str, Any]) -> bool:
-        """Update first matching doc."""
         cols = SHEET_SCHEMAS[sheet_name]
         doc = await self.find_one(sheet_name, query)
         if not doc:
             return False
         row_idx = doc["_row_index"]
-
-        # Merge updates
         for k, v in updates.items():
             doc[k] = v
-
         new_row = self._dict_to_row(doc, cols)
 
         def _do_update():
@@ -212,8 +203,8 @@ class SheetsDB:
         await asyncio.to_thread(_do_update)
         return True
 
-    async def delete_one(self, sheet_name: str, query: Dict[str, Any]) -> bool:
-        """Delete first matching doc."""
+    async def delete_one(self, sheet_name: str,
+                         query: Dict[str, Any]) -> bool:
         doc = await self.find_one(sheet_name, query)
         if not doc:
             return False
@@ -228,6 +219,7 @@ class SheetsDB:
         await asyncio.to_thread(_do_delete)
         return True
 
-    async def count(self, sheet_name: str, query: Optional[Dict[str, Any]] = None) -> int:
+    async def count(self, sheet_name: str,
+                    query: Optional[Dict[str, Any]] = None) -> int:
         rows = await self.find(sheet_name, query)
         return len(rows)
