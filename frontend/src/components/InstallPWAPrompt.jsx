@@ -46,7 +46,7 @@ const InstallPWAPrompt = () => {
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="font-bold text-slate-800 text-sm" style={{ fontFamily: 'Fredoka, sans-serif' }}>
-            ติดตั้งแอป Campus Recovery
+            ติดตั้งแอป An Object Tracking Application Utilizing the Emergent Software
           </h3>
           <p className="text-xs text-slate-500 mt-1">
             ติดตั้งบนหน้าจอเพื่อใช้งานสะดวกขึ้น

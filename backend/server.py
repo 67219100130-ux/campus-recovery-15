@@ -76,7 +76,7 @@ def get_object(path: str) -> tuple[bytes, str]:
 
 
 # ========== Auth Helpers ==========
-JWT_SECRET = os.environ["JWT_SECRET"]
+JWT_SECRET = os.environ.get("JWT_SECRET", "default_secret_key_change_in_prod")
 JWT_ALGORITHM = "HS256"
 
 
@@ -124,6 +124,10 @@ async def get_current_user(request: Request) -> dict:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         if payload.get("type") != "access":
             raise HTTPException(status_code=401, detail="Invalid token type")
+        
+        if db is None:
+            raise HTTPException(status_code=503, detail="Database not ready")
+
         user = await db.find_one("Users", {"id": payload["sub"]})
         if not user:
             raise HTTPException(status_code=401, detail="User not found")
@@ -196,9 +200,7 @@ async def startup():
 
         db.init_headers()
 
-        logger.info(
-            "Google Sheets DB connected and headers initialized"
-        )
+        logger.info("Google Sheets DB connected and headers initialized")
 
         await seed_admin()
 
@@ -208,44 +210,45 @@ async def startup():
 
     try:
         init_storage()
-
-        logger.info(
-            "Object storage initialized"
-        )
-
+        logger.info("Object storage initialized")
     except Exception as e:
-        logger.error(
-            f"Storage init failed: {e}"
-        )
+        logger.error(f"Storage init failed: {e}")
+
+
 async def seed_admin():
+    if db is None:
+        return
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@college.ac.th").lower()
     admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
     existing = await db.find_one("Users", {"email": admin_email})
     if not existing:
         await db.insert_one("Users", {
             "email": admin_email,
-            "password_hash": hash_password(admin_password),
+            "password": hash_password(admin_password),
             "name": "Admin",
             "phone": "",
             "role": "admin"
         })
         logger.info(f"Admin seeded: {admin_email}")
     else:
-        if not verify_password(admin_password, existing["password_hash"]):
+        if not verify_password(admin_password, existing.get("password", "")):
             await db.update_one("Users", {"id": existing["id"]},
-                                {"password_hash": hash_password(admin_password)})
+                                {"password": hash_password(admin_password)})
             logger.info(f"Admin password updated: {admin_email}")
 
     # Write test credentials file
-    os.makedirs("/app/memory", exist_ok=True)
-    with open("/app/memory/test_credentials.md", "w") as f:
-        f.write(f"# Test Credentials\n\n"
-                f"## Admin Account\n"
-                f"- Email: {admin_email}\n"
-                f"- Password: {admin_password}\n"
-                f"- Role: admin\n\n"
-                f"## Database: Google Sheets\n"
-                f"- Sheet ID: {GOOGLE_SHEET_ID}\n")
+    try:
+        os.makedirs("/app/memory", exist_ok=True)
+        with open("/app/memory/test_credentials.md", "w") as f:
+            f.write(f"# Test Credentials\n\n"
+                    f"## Admin Account\n"
+                    f"- Email: {admin_email}\n"
+                    f"- Password: {admin_password}\n"
+                    f"- Role: admin\n\n"
+                    f"## Database: Google Sheets\n"
+                    f"- Sheet ID: {GOOGLE_SHEET_ID}\n")
+    except Exception as e:
+        logger.warning(f"Could not write credentials file: {e}")
 
 
 def _check_db():
@@ -266,7 +269,7 @@ async def register(req: RegisterRequest, response: Response):
                             detail="อีเมลนี้ถูกใช้ลงทะเบียนแล้ว กรุณาเข้าสู่ระบบ")
     user_id = await db.insert_one("Users", {
         "email": email,
-        "password_hash": hash_password(req.national_id),
+        "password": hash_password(req.national_id),
         "name": req.name,
         "phone": req.phone or "",
         "role": "student"
@@ -290,7 +293,7 @@ async def login(req: LoginRequest, response: Response):
     if is_demo and not user:
         user_id = await db.insert_one("Users", {
             "email": email,
-            "password_hash": hash_password(password),
+            "password": hash_password(password),
             "name": "นักศึกษา เทคนิคระยอง",
             "phone": "",
             "role": "student"
@@ -303,7 +306,7 @@ async def login(req: LoginRequest, response: Response):
     if user.get("role") == "admin":
         raise HTTPException(status_code=401,
                             detail="กรุณาเข้าสู่ระบบผ่านหน้าผู้ดูแลระบบ")
-    if not is_demo and not verify_password(password, user["password_hash"]):
+    if not is_demo and not verify_password(password, user.get("password", "")):
         raise HTTPException(status_code=401,
                             detail="อีเมลหรือเลขประจำตัวประชาชนไม่ถูกต้อง")
 
@@ -319,7 +322,7 @@ async def admin_login(req: AdminLoginRequest, response: Response):
     user = await db.find_one("Users", {"email": email})
     if not user or user.get("role") != "admin":
         raise HTTPException(status_code=401, detail="ข้อมูลผู้ดูแลระบบไม่ถูกต้อง")
-    if not verify_password(req.password, user["password_hash"]):
+    if not verify_password(req.password, user.get("password", "")):
         raise HTTPException(status_code=401, detail="ข้อมูลผู้ดูแลระบบไม่ถูกต้อง")
     set_auth_cookies(response, user["id"], email)
     return {"_id": user["id"], "email": user["email"],
@@ -387,7 +390,7 @@ async def _enrich_item(item: Optional[dict]) -> Optional[dict]:
         item["finder_email"] = ""
         item["finder_phone"] = ""
     # Use created_at as found_date for backward compat
-    item["found_date"] = item.get("created_at", "")[:10]
+    item["found_date"] = str(item.get("created_at", ""))[:10]
     return item
 
 
@@ -465,7 +468,7 @@ async def approve_item(item_id: str, req: ApprovalRequest, request: Request):
     await db.update_one("Items", {"id": item_id}, {"status": req.status})
 
     title = f"รายการของคุณถูก{'อนุมัติ' if req.status == 'approved' else 'ปฏิเสธ'}"
-    msg = (f"รายการ '{item['title']}' ของคุณถูก"
+    msg = (f"รายการ '{item.get('title', '')}' ของคุณถูก"
            f"{'อนุมัติแล้ว' if req.status == 'approved' else 'ปฏิเสธ'}")
     if req.status == "rejected" and req.reason:
         msg += f" เหตุผล: {req.reason}"
@@ -504,7 +507,7 @@ async def import_students(request: Request, file: UploadFile = File(...)):
                 continue
             await db.insert_one("Users", {
                 "email": email,
-                "password_hash": hash_password(nid),
+                "password": hash_password(nid),
                 "name": name,
                 "phone": phone,
                 "role": "student"
@@ -533,7 +536,7 @@ async def mark_notification_read(notif_id: str, request: Request):
     _check_db()
     user = await get_current_user(request)
     notif = await db.find_one("Notifications", {"id": notif_id})
-    if not notif or notif["user_id"] != user["_id"]:
+    if not notif or notif.get("user_id") != user["_id"]:
         raise HTTPException(status_code=404, detail="Notification not found")
     await db.update_one("Notifications", {"id": notif_id}, {"is_read": True})
     return {"message": "Marked as read"}
@@ -559,15 +562,153 @@ async def serve_file(path: str):
         raise HTTPException(status_code=404, detail="File not found")
 
 
-@app.get("/api/health")
-async def health():
-    return {"status": "ok",
-            "database": "google_sheets" if db else "not_configured"}
+# ==================== CHAT ENDPOINTS ====================
+
+@app.get("/api/users/{user_id}")
+async def get_user_info(user_id: str, request: Request):
+    """Get basic user info (name, phone, email) for chat partner display."""
+    _check_db()
+    await get_current_user(request)  # require auth
+    user = await db.find_one("Users", {"id": user_id})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return {
+        "_id": user["id"],
+        "id": user["id"],
+        "name": user.get("name", "ผู้ใช้"),
+        "email": user.get("email", ""),
+        "phone": user.get("phone", ""),
+    }
+
+
+@app.get("/api/chat/{partner_id}")
+async def get_chat_history(partner_id: str, request: Request):
+    """Fetch all messages between current user and partner_id, sorted chronologically."""
+    _check_db()
+    current_user = await get_current_user(request)
+    my_id = str(current_user["_id"])
+    partner_id = str(partner_id)
+
+    try:
+        all_msgs = await db.find("Messages", sort_by="created_at", descending=False)
+        conversation = []
+        for msg in all_msgs:
+            sender = str(msg.get("sender_id", ""))
+            receiver = str(msg.get("receiver_id", ""))
+            # Only messages exchanged between me and partner
+            if (sender == my_id and receiver == partner_id) or \
+               (sender == partner_id and receiver == my_id):
+                conversation.append({
+                    "id": msg.get("id"),
+                    "_id": msg.get("id"),
+                    "sender_id": sender,
+                    "receiver_id": receiver,
+                    "text": msg.get("text", ""),
+                    "created_at": msg.get("created_at", ""),
+                })
+        return conversation
+    except Exception as e:
+        logger.error(f"Error fetching chat history: {e}")
+        return []
+
+
+@app.post("/api/chat/{partner_id}")
+async def send_chat_message(partner_id: str, request: Request):
+    """Send a message to partner_id from current user."""
+    _check_db()
+    current_user = await get_current_user(request)
+    my_id = str(current_user["_id"])
+    partner_id = str(partner_id)
+
+    if my_id == partner_id:
+        raise HTTPException(status_code=400, detail="ไม่สามารถส่งข้อความหาตัวเอง")
+
+    # Verify partner exists
+    partner = await db.find_one("Users", {"id": partner_id})
+    if not partner:
+        raise HTTPException(status_code=404, detail="ไม่พบผู้ใช้ปลายทาง")
+
+    try:
+        data = await request.json()
+        text = (data.get("text") or data.get("message") or "").strip()
+        if not text:
+            raise HTTPException(status_code=400, detail="ข้อความว่างเปล่า")
+
+        msg_id = await db.insert_one("Messages", {
+            "sender_id": my_id,
+            "receiver_id": partner_id,
+            "text": text,
+        })
+
+        # Create notification for receiver (once per conversation batch would be ideal,
+        # but for simplicity, notify on each message)
+        await db.insert_one("Notifications", {
+            "user_id": partner_id,
+            "title": f"ข้อความใหม่จาก {current_user.get('name', 'ผู้ใช้')}",
+            "message": text[:100] + ("..." if len(text) > 100 else ""),
+            "is_read": False,
+        })
+
+        return {
+            "id": msg_id,
+            "_id": msg_id,
+            "sender_id": my_id,
+            "receiver_id": partner_id,
+            "text": text,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error sending message: {e}")
+        raise HTTPException(status_code=500, detail=f"เกิดข้อผิดพลาด: {str(e)}")
+
+
+@app.get("/api/chat")
+async def list_conversations(request: Request):
+    """List all conversation partners for current user with last message + unread count."""
+    _check_db()
+    current_user = await get_current_user(request)
+    my_id = str(current_user["_id"])
+
+    all_msgs = await db.find("Messages", sort_by="created_at", descending=False)
+
+    # Group by partner
+    partners = {}  # partner_id -> {last_text, last_time, unread}
+    for msg in all_msgs:
+        sender = str(msg.get("sender_id", ""))
+        receiver = str(msg.get("receiver_id", ""))
+        partner = None
+        if sender == my_id:
+            partner = receiver
+        elif receiver == my_id:
+            partner = sender
+        if not partner:
+            continue
+        partners[partner] = {
+            "last_text": msg.get("text", ""),
+            "last_time": msg.get("created_at", ""),
+        }
+
+    # Enrich with user info
+    result = []
+    for pid, meta in partners.items():
+        user = await db.find_one("Users", {"id": pid})
+        if not user:
+            continue
+        result.append({
+            "partner_id": pid,
+            "partner_name": user.get("name", "ผู้ใช้"),
+            "partner_email": user.get("email", ""),
+            "last_message": meta["last_text"],
+            "last_time": meta["last_time"],
+        })
+    # Sort by last message time descending
+    result.sort(key=lambda x: x["last_time"], reverse=True)
+    return result
+
+
+# ========== Run Server ==========
 if __name__ == "__main__":
     import uvicorn
-
-    uvicorn.run(
-        app,
-        host="0.0.0.0",
-        port=8000
-    )
+    uvicorn.run(app, host="0.0.0.0", port=8000)

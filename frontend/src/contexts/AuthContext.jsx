@@ -1,21 +1,26 @@
+// src/contexts/AuthContext.js
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from 'axios';
 
 const AuthContext = createContext(null);
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
+// ✅ ถ้าไม่มีค่าใน .env ให้ fallback เป็น localhost:8001
+const API_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
 
-const api = axios.create({
+export const api = axios.create({
   baseURL: API_URL,
-  withCredentials: true
+  withCredentials: true, // ✅ ส่ง cookie/token ทุกครั้ง
 });
 
 export const formatApiErrorDetail = (detail) => {
-  if (detail == null) return "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง";
-  if (typeof detail === "string") return detail;
+  if (detail == null) return 'เกิดข้อผิดพลาด กรุณาลองอีกครั้ง';
+  if (typeof detail === 'string') return detail;
   if (Array.isArray(detail))
-    return detail.map((e) => (e && typeof e.msg === "string" ? e.msg : JSON.stringify(e))).filter(Boolean).join(" ");
-  if (detail && typeof detail.msg === "string") return detail.msg;
+    return detail
+      .map((e) => (e && typeof e.msg === 'string' ? e.msg : JSON.stringify(e)))
+      .filter(Boolean)
+      .join(' ');
+  if (detail && typeof detail.msg === 'string') return detail.msg;
   return String(detail);
 };
 
@@ -44,12 +49,16 @@ export const AuthProvider = ({ children }) => {
         email,
         national_id: nationalId,
         name,
-        phone
+        phone,
       });
       setUser(data);
       return { success: true, data };
     } catch (error) {
-      return { success: false, error: formatApiErrorDetail(error.response?.data?.detail) || error.message };
+      return {
+        success: false,
+        error:
+          formatApiErrorDetail(error.response?.data?.detail) || error.message,
+      };
     }
   };
 
@@ -59,17 +68,28 @@ export const AuthProvider = ({ children }) => {
       setUser(data);
       return { success: true, data };
     } catch (error) {
-      return { success: false, error: formatApiErrorDetail(error.response?.data?.detail) || error.message };
+      return {
+        success: false,
+        error:
+          formatApiErrorDetail(error.response?.data?.detail) || error.message,
+      };
     }
   };
 
   const adminLogin = async (email, password) => {
     try {
-      const { data } = await api.post('/api/auth/admin/login', { email, password });
+      const { data } = await api.post('/api/auth/admin/login', {
+        email,
+        password,
+      });
       setUser(data);
       return { success: true, data };
     } catch (error) {
-      return { success: false, error: formatApiErrorDetail(error.response?.data?.detail) || error.message };
+      return {
+        success: false,
+        error:
+          formatApiErrorDetail(error.response?.data?.detail) || error.message,
+      };
     }
   };
 
@@ -83,7 +103,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, register, login, adminLogin, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, register, login, adminLogin, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -96,5 +118,3 @@ export const useAuth = () => {
   }
   return context;
 };
-
-export { api };

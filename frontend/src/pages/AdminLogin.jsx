@@ -55,9 +55,9 @@ const AdminLogin = () => {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@college.ac.th"
+                placeholder=""
                 required
-                className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+                className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
                 data-testid="admin-login-email"
               />
             </div>
@@ -69,9 +69,9 @@ const AdminLogin = () => {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder=""
                 required
-                className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+               className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
                 data-testid="admin-login-password"
               />
             </div>

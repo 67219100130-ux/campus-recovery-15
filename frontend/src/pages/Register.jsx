@@ -120,23 +120,23 @@ const Register = () => {
                 value={formData.name}
                 onChange={handleChange}
                 required
-                placeholder="เช่น สมชาย ใจดี"
-                className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+                placeholder=""
+                className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
                 data-testid="register-name"
               />
             </div>
 
             <div>
-              <Label htmlFor="email" className="text-slate-700">อีเมลวิทยาลัย</Label>
+              <Label htmlFor="email" className="text-slate-700">อีเมลวิทยาลัยเทคนิคระยอง</Label>
               <Input
                 id="email"
                 name="email"
                 type="email"
                 value={formData.email}
                 onChange={handleChange}
-                placeholder="เช่น 67219100130@technicrayong.ac.th"
+                placeholder=""
                 required
-                className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+                className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
                 data-testid="register-email"
               />
             </div>
@@ -150,11 +150,10 @@ const Register = () => {
                 inputMode="numeric"
                 value={formatNationalId(formData.nationalId)}
                 onChange={handleNationalIdChange}
-                placeholder="1-2345-67890-12-3"
+                placeholder=""
                 required
                 maxLength={17}
-                className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400 font-mono tracking-wider text-base"
-                data-testid="register-national-id"
+               className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
                 autoComplete="off"
               />
               <p className="text-xs text-slate-500 mt-1">
@@ -171,8 +170,8 @@ const Register = () => {
                 type="tel"
                 value={formData.phone}
                 onChange={handleChange}
-                placeholder="0812345678"
-                className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+                placeholder=""
+                className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
                 data-testid="register-phone"
               />
             </div>

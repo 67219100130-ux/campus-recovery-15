@@ -71,68 +71,56 @@ const AddItemModal = ({ onClose, onSuccess }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-50 sm:p-4" data-testid="add-item-modal">
-      <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-w-2xl w-full max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 sm:p-4" data-testid="add-item-modal">
+      <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-xl max-w-2xl w-full max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-slate-100 px-5 sm:px-8 py-4 sm:py-6 flex items-center justify-between rounded-t-3xl z-10">
           <h2 
-            className="text-xl sm:text-3xl font-bold text-slate-800" 
+            className="text-xl sm:text-2xl font-bold text-slate-700" 
             style={{ fontFamily: 'Fredoka, sans-serif' }}
           >
             เพิ่มรายการของที่เจอ
           </h2>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-slate-100 rounded-full transition-colors"
+            className="p-2 hover:bg-slate-50 rounded-full transition-colors"
             data-testid="close-modal-btn"
           >
-            <X className="w-6 h-6 text-slate-600" />
+            <X className="w-5 h-5 text-slate-400 hover:text-slate-600" />
           </button>
         </div>
 
+        {/* ย้ายแท็กเปิด form มาไว้ตรงนี้ */}
         <form onSubmit={handleSubmit} className="p-5 sm:p-8 space-y-5 sm:space-y-6">
-          {/* Item Type Selector */}
+          
+          {/* Item Type Selector อยู่ใน Form และจัดกึ่งกลางเรียบร้อย */}
           <div>
-            <Label className="text-slate-700">ประเภทการแจ้ง</Label>
-            <div className="mt-2 grid grid-cols-2 gap-3">
+            <div className="mt-2 flex flex-wrap sm:flex-nowrap justify-center gap-3">
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, item_type: 'found' })}
-                className={`p-4 rounded-2xl border-2 transition-all ${
+                className={`p-10 rounded-2xl border-2 transition-all text-left w-full max-w-[400px] ${
                   formData.item_type === 'found'
-                    ? 'border-sky-500 bg-sky-50 text-sky-700'
-                    : 'border-slate-200 bg-slate-50 text-slate-600'
+                    ? 'border-sky-300 bg-sky-50/50 text-sky-700 shadow-sm'
+                    : 'border-slate-100 bg-slate-50 text-slate-500 hover:border-slate-200'
                 }`}
                 data-testid="type-found-btn"
               >
-                <div className="font-bold">เจอของ</div>
-                <div className="text-xs mt-1">แจ้งว่าเจอของของคนอื่น</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormData({ ...formData, item_type: 'lost' })}
-                className={`p-4 rounded-2xl border-2 transition-all ${
-                  formData.item_type === 'lost'
-                    ? 'border-yellow-500 bg-yellow-50 text-yellow-700'
-                    : 'border-slate-200 bg-slate-50 text-slate-600'
-                }`}
-                data-testid="type-lost-btn"
-              >
-                <div className="font-bold">ของหาย</div>
-                <div className="text-xs mt-1">แจ้งว่าทำของของตัวเองหาย</div>
+                <div className="font-bold text-xl text-center">เจอของ</div>
+                <div className="text-xs mt-0.5 opacity-80 text-center">แจ้งว่าเจอของของคนอื่น</div>
               </button>
             </div>
           </div>
 
           {/* Image Upload */}
           <div>
-            <Label htmlFor="image" className="text-slate-700">รูปภาพของ</Label>
+            <Label htmlFor="image" className="text-slate-600 font-medium">รูปภาพของ</Label>
             <div className="mt-2">
               {imagePreview ? (
                 <div className="relative">
                   <img
                     src={imagePreview}
                     alt="Preview"
-                    className="w-full h-64 object-cover rounded-2xl"
+                    className="w-full h-64 object-cover rounded-2xl border border-slate-100"
                     data-testid="image-preview"
                   />
                   <button
@@ -141,7 +129,7 @@ const AddItemModal = ({ onClose, onSuccess }) => {
                       setImage(null);
                       setImagePreview(null);
                     }}
-                    className="absolute top-3 right-3 p-2 bg-red-500 text-white rounded-full hover:bg-red-600"
+                    className="absolute top-3 right-3 p-2 bg-slate-800/80 text-white rounded-full hover:bg-slate-900 transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -149,11 +137,12 @@ const AddItemModal = ({ onClose, onSuccess }) => {
               ) : (
                 <label
                   htmlFor="image"
-                  className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed border-slate-300 rounded-2xl cursor-pointer hover:bg-slate-50 transition-colors"
+                  className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed border-sky-100 rounded-2xl cursor-pointer bg-sky-50/10 hover:bg-sky-50/30 transition-colors"
                   data-testid="image-upload-area"
                 >
-                  <Upload className="w-12 h-12 text-slate-400 mb-3" />
-                  <p className="text-slate-500">คลิกเพื่ออัปโหลดรูปภาพ</p>
+                  <Upload className="w-10 h-10 text-sky-300 mb-2" />
+                  <p className="text-sm text-sky-600 font-medium">คลิกเพื่ออัปโหลดรูปภาพ</p>
+                  <p className="text-xs text-slate-400 mt-1">รองรับไฟล์รูปภาพทุกประเภท</p>
                   <Input
                     id="image"
                     type="file"
@@ -168,49 +157,49 @@ const AddItemModal = ({ onClose, onSuccess }) => {
           </div>
 
           <div>
-            <Label htmlFor="title" className="text-slate-700">ชื่อของ</Label>
+            <Label htmlFor="title" className="text-slate-600 font-medium">ชื่อของ</Label>
             <Input
               id="title"
               name="title"
               value={formData.title}
               onChange={handleChange}
               required
-              placeholder="เช่น กระเป๋าสตางค์"
-              className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+              placeholder="   "
+              className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
               data-testid="title-input"
             />
           </div>
 
           <div>
-            <Label htmlFor="category" className="text-slate-700">หมวดหมู่</Label>
+            <Label htmlFor="category" className="text-slate-600 font-medium">หมวดหมู่</Label>
             <Input
               id="category"
               name="category"
               value={formData.category}
               onChange={handleChange}
               required
-              placeholder="เช่น ของใช้ส่วนตัว, อุปกรณ์ไอที, เอกสาร"
-              className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+              placeholder=" "
+              className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
               data-testid="category-input"
             />
           </div>
 
           <div>
-            <Label htmlFor="location" className="text-slate-700">สถานที่ที่เจอ</Label>
+            <Label htmlFor="location" className="text-slate-600 font-medium">สถานที่ที่เจอ</Label>
             <Input
               id="location"
               name="location"
               value={formData.location}
               onChange={handleChange}
               required
-              placeholder="เช่น ห้องสมุด, โรงอาหาร, ห้องสมุดคอมพิวเตอร์"
-              className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+              placeholder=" "
+              className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
               data-testid="location-input"
             />
           </div>
 
           <div>
-            <Label htmlFor="found_date" className="text-slate-700">วันที่เจอ</Label>
+            <Label htmlFor="found_date" className="text-slate-600 font-medium">วันที่เจอ</Label>
             <Input
               id="found_date"
               name="found_date"
@@ -218,39 +207,39 @@ const AddItemModal = ({ onClose, onSuccess }) => {
               value={formData.found_date}
               onChange={handleChange}
               required
-              className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+              className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
               data-testid="date-input"
             />
           </div>
 
           <div>
-            <Label htmlFor="description" className="text-slate-700">รายละเอียด</Label>
+            <Label htmlFor="description" className="text-slate-600 font-medium">รายละเอียด</Label>
             <Textarea
               id="description"
               name="description"
               value={formData.description}
               onChange={handleChange}
               required
-              placeholder="อธิบายรายละเอียดของที่เจอ..."
+              placeholder=" "
               rows={4}
-              className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+              className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
               data-testid="description-input"
             />
           </div>
 
-          <div className="flex gap-3 pt-4">
+          <div className="flex gap-3 pt-2">
             <Button
               type="button"
               onClick={onClose}
               variant="outline"
-              className="flex-1 rounded-full"
+              className="flex-1 rounded-full border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700 py-5"
             >
               ยกเลิก
             </Button>
             <Button
               type="submit"
               disabled={uploading}
-              className="flex-1 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-semibold py-6 shadow-lg hover:shadow-xl transition-all duration-200"
+              className="flex-1 rounded-full bg-sky-400 hover:bg-sky-500 text-white font-semibold py-5 shadow-md shadow-sky-100 hover:shadow-lg hover:shadow-sky-200 transition-all duration-200"
               data-testid="submit-item-btn"
             >
               {uploading ? 'กำลังบันทึก...' : 'บันทึกรายการ'}

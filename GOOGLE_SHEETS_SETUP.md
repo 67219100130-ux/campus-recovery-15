@@ -2,7 +2,7 @@
 
 ## 🗂️ โครงสร้างฐานข้อมูล (4 ชีต)
 
-ระบบ Campus Recovery ใช้ Google Sheets เป็นฐานข้อมูล โดยมี **4 ชีต** ดังนี้:
+ระบบ An Object Tracking Application Utilizing the Emergent Software ใช้ Google Sheets เป็นฐานข้อมูล โดยมี **4 ชีต** ดังนี้:
 
 ### 📋 1. ชีต `Users` - ข้อมูลผู้ใช้
 | คอลัมน์ | ความหมาย | ตัวอย่าง |
@@ -68,7 +68,7 @@
 
 1. ไปที่ **[https://sheets.google.com](https://sheets.google.com)**
 2. คลิก **"+ Blank"** เพื่อสร้าง spreadsheet ใหม่
-3. เปลี่ยนชื่อเป็น **`Campus Recovery Database`**
+3. เปลี่ยนชื่อเป็น **`An Object Tracking Application Utilizing the Emergent Software Database`**
 4. **คัดลอก Spreadsheet ID** จาก URL:
    ```
    https://docs.google.com/spreadsheets/d/【SPREADSHEET_ID】/edit
@@ -92,7 +92,7 @@
 
 1. ไปที่ **[Google Cloud Console](https://console.cloud.google.com)**
 2. คลิก dropdown ที่ด้านบน → **"New Project"**
-3. ตั้งชื่อ: **`Campus Recovery`**
+3. ตั้งชื่อ: **`An Object Tracking Application Utilizing the Emergent Software`**
 4. คลิก **"Create"**
 5. รอสักครู่ → เลือก project ที่เพิ่งสร้าง
 

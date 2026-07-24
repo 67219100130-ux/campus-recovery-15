@@ -58,30 +58,10 @@ const StudentLogin = () => {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2">
-      {/* Hero Section */}
-      <div 
-        className="hidden lg:flex items-center justify-center relative overflow-hidden"
-        style={{
-          backgroundImage: 'url(https://images.unsplash.com/photo-1623631484725-fef26b75b402?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODB8MHwxfHNlYXJjaHwyfHxzdHVkZW50JTIwY2FtcHVzJTIwY29sb3JmdWx8ZW58MHx8fHwxNzc5NTk4ODA3fDA&ixlib=rb-4.1.0&q=85)',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center'
-        }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-br from-sky-500/30 to-yellow-500/20" />
-        <div className="relative z-10 text-center px-8">
-          <div className="text-6xl font-bold text-white mb-4" style={{ fontFamily: 'Fredoka, sans-serif' }}>
-            Campus Recovery
-          </div>
-          <p className="text-xl text-white/90" style={{ fontFamily: 'Nunito, sans-serif' }}>
-            ระบบค้นหาของหายสำหรับวิทยาลัย
-          </p>
-        </div>
-      </div>
-
+    <div className="min-h-screen flex items-center justify-center bg-slate-50">
       {/* Login Form */}
-      <div className="flex items-center justify-center p-5 sm:p-8 bg-slate-50">
-        <div className="w-full max-w-md">
+      <div className="w-full flex items-center justify-center p-4">
+        <div className="w-full max-w-sm">
           <div className="bg-white rounded-3xl shadow-lg p-6 sm:p-8">
             <h1 
               className="text-3xl sm:text-4xl font-bold text-slate-800 mb-2" 
@@ -103,15 +83,15 @@ const StudentLogin = () => {
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
-                <Label htmlFor="email" className="text-slate-700">อีเมลวิทยาลัย</Label>
+                <Label htmlFor="email" className="text-slate-700">กรุณากรอกอีเมลวิทยาลัยเทคนิคระยอง</Label>
                 <Input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); setErrorMsg(''); }}
-                  placeholder="67219100130@technicrayong.ac.th"
+                  placeholder=""
                   required
-                  className="mt-2 rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400"
+                  className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
                   data-testid="student-login-email"
                 />
               </div>
@@ -125,11 +105,11 @@ const StudentLogin = () => {
                     inputMode="numeric"
                     value={showPassword ? formatNationalId(password) : password}
                     onChange={handlePasswordChange}
-                    placeholder="1-2345-67890-12-3"
+                    placeholder=""
                     required
                     maxLength={17}
                     autoComplete="off"
-                    className="rounded-xl bg-slate-50 border-slate-200 focus:ring-sky-400 focus:border-sky-400 font-mono tracking-wider pr-12"
+                    className="mt-2 rounded-xl bg-slate-50/50 border-slate-200 focus:ring-sky-200 focus:border-sky-300 transition-all text-black"
                     data-testid="student-login-password"
                   />
                   <button

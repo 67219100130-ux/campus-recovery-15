@@ -1,5 +1,5 @@
 """
-Google Sheets Database Layer for Campus Recovery
+Google Sheets Database Layer for An Object Tracking Application Utilizing the Emergent Software
 Provides MongoDB-like async interface backed by Google Sheets.
 
 Schema:
@@ -7,6 +7,7 @@ Schema:
     Items:         id, item_type, title, description, category, location,
                    status, user_id, image_path, created_at
     Notifications: id, user_id, title, message, is_read, created_at
+    Chats:         id, finder_id, sender, text, created_at
 """
 import os
 import uuid
@@ -29,7 +30,7 @@ SCOPES = [
 
 SHEET_SCHEMAS = {
     "Users": [
-        "id", "email", "password_hash", "name", "phone", "role", "created_at"
+        "id", "email", "password", "name", "phone", "role", "created_at"
     ],
     "Items": [
         "id", "item_type", "title", "description", "category", "location",
@@ -37,6 +38,9 @@ SHEET_SCHEMAS = {
     ],
     "Notifications": [
         "id", "user_id", "title", "message", "is_read", "created_at"
+    ],
+    "Messages": [
+        "id", "sender_id", "receiver_id", "text", "created_at"
     ],
 }
 
@@ -86,6 +90,12 @@ class SheetsDB:
 
     def _ws(self, name: str):
         self._connect()
+        if name not in self._worksheets:
+            try:
+                ws = self._spreadsheet.worksheet(name)
+            except gspread.WorksheetNotFound:
+                ws = self._spreadsheet.add_worksheet(title=name, rows=1000, cols=15)
+            self._worksheets[name] = ws
         return self._worksheets[name]
 
     def _row_to_dict(self, row: List[Any], cols: List[str]) -> Dict[str, Any]:
@@ -106,7 +116,7 @@ class SheetsDB:
             if cache_key in self._cache:
                 return self._cache[cache_key]
         ws = self._ws(sheet_name)
-        cols = SHEET_SCHEMAS[sheet_name]
+        cols = SHEET_SCHEMAS.get(sheet_name, [])
         all_values = ws.get_all_values()
         rows = []
         for i, row in enumerate(all_values[1:], start=2):
@@ -164,7 +174,7 @@ class SheetsDB:
         return rows
 
     async def insert_one(self, sheet_name: str, doc: Dict[str, Any]) -> str:
-        cols = SHEET_SCHEMAS[sheet_name]
+        cols = SHEET_SCHEMAS.get(sheet_name, [])
         if not doc.get("id"):
             doc["id"] = str(uuid.uuid4())
         if not doc.get("created_at"):
@@ -183,7 +193,7 @@ class SheetsDB:
     async def update_one(self, sheet_name: str,
                          query: Dict[str, Any],
                          updates: Dict[str, Any]) -> bool:
-        cols = SHEET_SCHEMAS[sheet_name]
+        cols = SHEET_SCHEMAS.get(sheet_name, [])
         doc = await self.find_one(sheet_name, query)
         if not doc:
             return False
